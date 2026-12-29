@@ -83,8 +83,9 @@ td a:hover { text-decoration: underline; }
 #d-sub { flex-basis: 100%; color: var(--muted); }
 #d-smas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; border: 0; margin: 0 0 8px; padding: 0; }
 #d-smas label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+#d-clear { margin-left: auto; }
 #d-smas i { width: 18px; height: 3px; border-radius: 2px; }
-#d-chart { height: clamp(360px, 60vh, 640px); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+#d-chart { height: clamp(540px, 72vh, 800px); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 #d-chart .fail { padding: 60px 20px; text-align: center; color: var(--muted); }
 #d-note { margin: 10px 0 0; color: var(--down); }
 #d-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 12px; margin-top: 12px; align-items: start; }
@@ -94,15 +95,48 @@ td a:hover { text-decoration: underline; }
 #d-tables th { text-align: left; font-weight: 400; color: var(--muted); }
 #d-tables td { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 #d-tables tr:nth-child(even) { background: var(--alt); }
+#d-views { margin-top: 12px; }
+#d-fin { margin-top: 12px; }
+#d-fin h3 { font-size: 14px; margin: 0 0 6px 2px; }
+#d-fin p { color: var(--muted); margin: 6px 2px 16px; max-width: 90ch; }
+.fin-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.fin-wrap table { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.fin-wrap th, .fin-wrap td { padding: 5px 10px; text-align: right; }
+.fin-wrap thead th { background: var(--alt); border-bottom: 1px solid var(--line); vertical-align: bottom; }
+.fin-wrap thead small { display: block; font-weight: 400; color: var(--muted); }
+.fin-wrap tr > :first-child { position: sticky; left: 0; text-align: left; background: var(--panel); }
+.fin-wrap thead tr > :first-child { background: var(--alt); }
+.fin-wrap tbody th { font-weight: 400; color: var(--muted); }
+.fin-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-bottom: 6px; }
+.fin-wrap .has-first tr > :nth-child(2) { font-weight: 600; border-right: 1px solid var(--line); }
+.fin-wrap tbody tr:nth-child(even) > * { background: var(--alt); }
+.metric { border: 0; background: none; padding: 0; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+.metric:hover:not(:disabled) { background: none; color: var(--accent); }
+#chart-pop { position: fixed; margin: 0; inset: auto; width: min(372px, calc(100vw - 16px)); padding: 12px 14px; background: var(--panel); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 28px rgb(0 0 0 / .28); outline: none; }
+#chart-pop header { display: flex; justify-content: space-between; align-items: start; gap: 8px; padding: 0; border: 0; background: none; }
+#chart-pop h4 { margin: 0; font-size: 14px; }
+#chart-pop header button { border: 0; padding: 0 6px; font-size: 16px; line-height: 1.3; }
+#chart-read { color: var(--muted); margin: 2px 0 6px; }
+#chart-read b { color: var(--ink); font-size: 16px; font-variant-numeric: tabular-nums; }
+#chart-pop svg { display: block; width: 100%; height: auto; }
+#chart-pop text { fill: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+#chart-pop .grid { stroke: var(--line); }
+#chart-pop .zero { stroke: var(--muted); }
+#chart-pop .bar { fill: var(--accent); }
+#chart-pop .bar.sum { fill: var(--muted); }
+#chart-pop svg.hovering .bar:not(.on) { opacity: .4; }
+#d-key { margin: 0 2px 16px; }
 #message { padding: 40px 20px; text-align: center; color: var(--muted); }
 footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 14px; color: var(--muted); }
 #pager { display: flex; align-items: center; gap: 6px; color: var(--ink); }
 @media (max-width: 700px), (max-height: 620px) {
   html, body { height: auto; }
   #screener, #detail { flex: none; }
+  #d-chart { height: clamp(360px, 60vh, 640px); }
   #tablewrap { flex: none; max-height: 80vh; }
 }
-@media (max-width: 700px) { #search { width: 100%; } .spacer { display: none; } }
+@media (max-width: 700px) { #search { width: 100%; } .spacer { display: none; } #d-clear { display: none; } } /* no drawing tools on narrow screens */
 </style>
 </head>
 <body>
@@ -147,11 +181,23 @@ footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; pad
     <h2 id="d-name" tabindex="-1"></h2><span id="d-price"></span><span id="d-change"></span>
     <div id="d-sub"></div>
   </div>
-  <fieldset id="d-smas" aria-label="Moving averages"></fieldset>
+  <fieldset id="d-smas" aria-label="Chart options"></fieldset>
   <div id="d-chart"></div>
   <p id="d-note" role="status" hidden></p>
+  <div id="d-views" class="tabs" role="group" aria-label="Details view">
+    <button data-view="overview">Overview</button><button data-view="financials">Financials &amp; Valuation</button>
+  </div>
   <div id="d-tables"></div>
+  <div id="d-fin" hidden>
+    <div id="d-fin-tables"></div>
+    <form id="d-key" class="row">
+      <label for="d-key-input">Twelve Data API key (optional)</label>
+      <input id="d-key-input" type="password" autocomplete="off" required>
+      <button>Save key</button><button type="button" id="d-key-remove">Remove key</button>
+    </form>
+  </div>
 </main>
+<div id="chart-pop" popover="manual" role="dialog" aria-labelledby="chart-title" tabindex="-1"></div>
 
 <footer>
   <div id="pager">
@@ -190,6 +236,16 @@ const DETAIL_FIELDS = {
   evEbitda: "enterprise_value_ebitda_ttm", target: "price_target_average", atr: "ATR", volatility: "Volatility.M"
 };
 
+// Quarterly (Q) and trailing-12-month (T) history, newest first
+const HISTORY_FIELDS = {
+  fiscalPeriod: "fiscal_period_current", fiscalEnd: "fiscal_period_end_fq", currency: "fundamental_currency_code",
+  pfcf: "price_free_cash_flow_ttm", evRevenue: "enterprise_value_to_revenue_ttm",
+  revenueQ: "total_revenue_fq_h", revenueT: "total_revenue_ttm_h", grossQ: "gross_profit_fq_h", grossT: "gross_profit_ttm_h",
+  ebitdaQ: "ebitda_fq_h", ebitdaT: "ebitda_ttm_h", incomeQ: "net_income_fq_h", incomeT: "net_income_ttm_h",
+  epsQ: "earnings_per_share_diluted_fq_h", epsT: "earnings_per_share_diluted_ttm_h",
+  fcfQ: "free_cash_flow_fq_h", fcfT: "free_cash_flow_ttm_h", debtQ: "total_debt_fq_h", assetsQ: "total_assets_fq_h"
+};
+
 async function scan(fields, query) {
   const res = await fetch(API, {
     method: "POST",
@@ -224,7 +280,7 @@ const fetchStocks = () => scan(FIELDS, {
   sort: { sortBy: "market_cap_basic", sortOrder: "desc" },
   range: [0, 10000]
 });
-const fetchDetail = async symbol => (await scan({ ...FIELDS, ...DETAIL_FIELDS }, { symbols: { tickers: [symbol] } }))[0];
+const fetchDetail = async symbol => (await scan({ ...FIELDS, ...DETAIL_FIELDS, ...HISTORY_FIELDS }, { symbols: { tickers: [symbol] } }))[0];
 
 /* ---------- Formatting ---------- */
 const num = v => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -350,6 +406,7 @@ function writeState() {
 }
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  remove(k) { try { localStorage.removeItem(k); } catch { /* storage unavailable */ } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* storage unavailable */ } }
 };
 
@@ -504,7 +561,378 @@ function renderDetail() {
       return el("tr", {}, el("th", { scope: "row" }, label),
         el("td", { className: fmt === "signed" ? tone(v) : "" }, empty ? "–" : fmt ? FORMAT[fmt](v) : v));
     })))));
+  showDetailView();
 }
+/* ---------- Financials and valuation view ---------- */
+const QUARTERS = 8;
+let detailView = store.get("screener-detail-view") === "financials" ? "financials" : "overview";
+let finPeriod = store.get("screener-fin-period") === "ttm" ? "ttm" : "quarter"; // what each Financials column covers
+
+// Column headings for the latest quarters, e.g. { label: "Q4 2026", month: "2026-09", ended: "Sep 2026" }
+function quarterColumns(s) {
+  const period = /^(\d{4})-Q([1-4])$/.exec(s.fiscalPeriod || "");
+  if (!period || !s.fiscalEnd) return []; // half-yearly reporters have no quarters
+  const count = Math.max(...["revenueQ", "incomeQ", "epsQ"].map(k => s[k]?.length || 0));
+  const end = new Date(s.fiscalEnd * 1000);
+  return Array.from({ length: Math.min(QUARTERS, count) }, (_, i) => {
+    const q = period[1] * 4 + (period[2] - 1) - i;
+    const m = end.getUTCFullYear() * 12 + end.getUTCMonth() - 3 * i;
+    const year = Math.floor(m / 12), month = m % 12;
+    return {
+      label: `Q${q % 4 + 1} ${Math.floor(q / 4)}`,
+      month: `${year}-${String(month + 1).padStart(2, "0")}`,
+      ended: new Date(Date.UTC(year, month)).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })
+    };
+  });
+}
+// Trailing 12 months as of i quarters ago; adds up four quarters when the source has no total
+function ttm(s, name, i = 0) {
+  const total = s[name + "T"]?.[i];
+  if (total != null) return total;
+  const four = (s[name + "Q"] || []).slice(i, i + 4);
+  return four.length === 4 && four.every(v => v != null) ? four.reduce((a, b) => a + b, 0) : null;
+}
+const ratio2 = (a, b) => a != null && b > 0 ? a / b : null;
+const percent = (a, b) => a != null && b > 0 ? a / b * 100 : null;
+const growth = (a, b) => a != null && b > 0 ? (a / b - 1) * 100 : null; // not meaningful from a loss
+
+// rows: [label, format, first column value, function giving the value i quarters ago, chart title if not the label]
+// firstHead is null when there is no first column
+function finTable(firstHead, cols, rows) {
+  const cell = (v, fmt) => el("td", { className: fmt === "signed" ? tone(v) : "" }, v == null ? "–" : FORMAT[fmt](v));
+  return el("div", { className: "fin-wrap", tabIndex: 0 }, el("table", { className: firstHead ? "has-first" : "" },
+    el("thead", {}, el("tr", {}, el("th", { scope: "col" }, ""), ...(firstHead ? [el("th", { scope: "col" }, firstHead)] : []),
+      ...cols.map(c => el("th", { scope: "col" }, c.label, el("small", {}, c.ended))))),
+    el("tbody", {}, ...rows.map(([label, fmt, first, at, title = label]) =>
+      el("tr", {}, el("th", { scope: "row" }, cols.length ? metricButton(label, title, fmt, () => [
+        ...(firstHead === "Now" && first != null ? [{ label: "Now", ended: "latest", value: first, summary: true }] : []), // a TTM total would dwarf single quarters
+        ...cols.map((c, i) => ({ ...c, value: at(i) }))]) : label), ...(firstHead ? [cell(first, fmt)] : []), ...cols.map((c, i) => cell(at(i), fmt)))))));
+}
+/* ---------- Metric pop-up chart ---------- */
+let chartMetric = "", chartButton = null, chartTimer = 0;
+// Mouse: opens on hover and stays open while the pointer is on the name or the pop-up.
+// Touch and keyboard, which cannot hover: opens and closes on tap or Enter.
+function metricButton(text, label, fmt, quarters) {
+  const button = el("button", { className: "metric" }, text);
+  let mouse = false;
+  button.onpointerenter = e => {
+    mouse = e.pointerType === "mouse";
+    if (!mouse) return;
+    clearTimeout(chartTimer);
+    if (chartMetric !== label) chartTimer = setTimeout(() => { if (button.isConnected) openChart(button, label, fmt, quarters()); }, 120);
+  };
+  button.onpointerleave = e => { if (e.pointerType === "mouse") closeChartSoon(); };
+  button.onclick = e => {
+    if (chartMetric !== label) openChart(button, label, fmt, quarters());
+    else if (!mouse || e.detail === 0) closeChart(true);
+  };
+  return button;
+}
+function closeChartSoon() {
+  clearTimeout(chartTimer);
+  chartTimer = setTimeout(closeChart, 250);
+}
+$("chart-pop").onpointerenter = () => clearTimeout(chartTimer);
+$("chart-pop").onpointerleave = e => { if (e.pointerType === "mouse") closeChartSoon(); };
+function closeChart(refocus = false) {
+  clearTimeout(chartTimer);
+  if (!chartMetric) return;
+  $("chart-pop").hidePopover();
+  if (refocus && chartButton?.isConnected) chartButton.focus({ preventScroll: true });
+  chartMetric = "";
+}
+function openChart(button, label, fmt, quarters) {
+  closeChart();
+  const pop = $("chart-pop"), shown = quarters.slice().reverse(); // oldest on the left
+  const read = el("div", { id: "chart-read" });
+  const describe = q => read.replaceChildren(el("b", {}, q.value == null ? "–" : FORMAT[fmt](q.value)), ` ${q.label} (${q.ended})`);
+  const latest = shown.findLast(q => q.value != null);
+  pop.replaceChildren(el("header", {}, el("h4", { id: "chart-title" }, `${label}, last ${shown.filter(q => !q.summary).length} quarters` + (shown.at(-1).summary ? ` and ${shown.at(-1).label}` : "")),
+    el("button", { ariaLabel: "Close", onclick: () => closeChart(true) }, "×")), read);
+  if (latest) {
+    describe(latest);
+    pop.append(barChart(label, fmt, shown, q => describe(q || latest)));
+  } else read.textContent = "No past values are available for this metric.";
+  chartMetric = label;
+  chartButton = button;
+  pop.showPopover();
+  // Beside the metric names, so the others stay in reach; on narrow screens below or above the name
+  const at = button.getBoundingClientRect(), cell = button.closest("th").getBoundingClientRect(), box = pop.getBoundingClientRect();
+  const beside = cell.right + box.width + 8 <= innerWidth;
+  const left = beside ? cell.right : at.left;
+  const top = beside ? at.top + at.height / 2 - box.height / 2
+    : at.bottom + 6 + box.height > innerHeight - 8 ? at.top - 6 - box.height : at.bottom + 6;
+  pop.style.left = Math.max(8, Math.min(left, innerWidth - box.width - 8)) + "px";
+  pop.style.top = Math.max(8, Math.min(top, innerHeight - box.height - 8)) + "px";
+}
+function barChart(label, fmt, quarters, onHover) {
+  const W = 344, H = 196, top = 8, bottom = 34, left = 52;
+  const node = (tag, attrs, text) => {
+    const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  const values = quarters.map(q => q.value).filter(v => v != null);
+  let min = Math.min(0, ...values), max = Math.max(0, ...values);
+  if (min === max) max = 1;
+  const rough = (max - min) / 4, unit = 10 ** Math.floor(Math.log10(rough));
+  const step = unit * [1, 2, 2.5, 5, 10].find(m => m * unit >= rough * 0.999);
+  min = Math.floor(min / step) * step;
+  max = Math.ceil(max / step) * step;
+  const y = v => top + (max - v) / (max - min) * (H - top - bottom);
+  const tick = v => v === 0 ? "0" : FORMAT[fmt](v).replace("+", "").replace(/(\.\d*?)0+(?=\D|$)/, "$1").replace(/\.(?=\D|$)/, "");
+  const svg = node("svg", { viewBox: `0 0 ${W} ${H}`, role: "img",
+    "aria-label": `${label}: ` + quarters.map(q => `${q.label} ${q.value == null ? "not available" : FORMAT[fmt](q.value)}`).join(", ") });
+  for (let i = 0; i <= Math.round((max - min) / step); i++) {
+    const v = Math.abs(min + i * step) < step / 1e6 ? 0 : min + i * step;
+    svg.append(node("line", { class: v === 0 ? "zero" : "grid", x1: left, x2: W, y1: y(v), y2: y(v) }),
+      node("text", { x: left - 6, y: y(v) + 4, "text-anchor": "end" }, tick(v)));
+  }
+  const gap = quarters.at(-1).summary ? 10 : 0; // sets the Now bar apart from the quarters
+  const slot = (W - left - gap) / quarters.length, width = Math.min(24, slot * 0.62);
+  quarters.forEach((q, i) => {
+    const start = left + slot * i + (q.summary ? gap : 0), x = start + (slot - width) / 2, mid = x + width / 2;
+    const [quarter, year] = q.label.split(" ");
+    svg.append(node("text", { x: mid, y: H - 18, "text-anchor": "middle" }, quarter));
+    if (year) svg.append(node("text", { x: mid, y: H - 4, "text-anchor": "middle" }, "’" + year.slice(2)));
+    let bar = null;
+    if (q.value == null) svg.append(node("text", { x: mid, y: y(0) - 5, "text-anchor": "middle" }, "–"));
+    else {
+      const end = y(q.value), dir = Math.sign(y(0) - end), r = Math.min(4, Math.abs(y(0) - end)); // rounded at the value end only
+      bar = node("path", { class: q.summary ? "bar sum" : "bar", d: `M${x},${y(0)}V${end + dir * r}Q${x},${end} ${x + r},${end}H${x + width - r}Q${x + width},${end} ${x + width},${end + dir * r}V${y(0)}Z` });
+      svg.append(bar);
+    }
+    const hit = node("rect", { x: start, y: 0, width: slot, height: H, fill: "transparent" });
+    hit.onpointerenter = () => { svg.classList.add("hovering"); bar?.classList.add("on"); onHover(q); };
+    hit.onpointerleave = () => { svg.classList.remove("hovering"); bar?.classList.remove("on"); onHover(null); };
+    svg.append(hit);
+  });
+  return svg;
+}
+document.addEventListener("pointerdown", e => { if (!e.target.closest?.("#chart-pop, .metric")) closeChart(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeChart(true); });
+document.addEventListener("scroll", () => closeChart(), true);
+window.addEventListener("resize", () => closeChart());
+window.addEventListener("blur", () => closeChart()); // clicks inside the embedded price chart only show up as lost focus
+
+function renderFinancials() {
+  const s = detail, box = $("d-fin-tables");
+  $("d-key").hidden = true;
+  if (!s || !("revenueQ" in s)) { // full details have not arrived
+    box.replaceChildren(el("p", {}, $("d-note").hidden ? "Loading financials…" : "Financials are not available."));
+    return;
+  }
+  const cols = quarterColumns(s);
+  const rolling = cols.length > 0 && finPeriod === "ttm"; // each column is the 12 months up to that quarter
+  const at = (k, i) => rolling ? ttm(s, k, i) : s[k + "Q"]?.[i];
+  const title = label => rolling ? "TTM " + label : label;
+  const amount = (label, k, fmt = "big") => [label, fmt, ttm(s, k), i => at(k, i), title(label)];
+  const margin = (label, k) => [label, "signed", percent(ttm(s, k), ttm(s, "revenue")), i => percent(at(k, i), at("revenue", i)), title(label)];
+  const yearAgo = /-H\d$/.test(s.fiscalPeriod || "") ? 2 : 4; // half-yearly reporters have two entries per year
+  const yoy = (label, k) => [label, "signed", growth(ttm(s, k), ttm(s, k, yearAgo)), i => growth(at(k, i), at(k, i + 4)), title(label)];
+  const financials = finTable(rolling ? null : "TTM", cols, [
+    amount("Revenue", "revenue"), yoy("Revenue Growth (YoY)", "revenue"),
+    amount("Gross Profit", "gross"), margin("Gross Margin", "gross"),
+    amount("EBITDA", "ebitda"), margin("EBITDA Margin", "ebitda"),
+    amount("Net Income", "income"), margin("Net Margin", "income"),
+    amount("EPS (diluted)", "eps", "num"), yoy("EPS Growth (YoY)", "eps"),
+    amount("Free Cash Flow", "fcf"), margin("Free Cash Flow Margin", "fcf"),
+    ["Total Debt", "big", null, i => s.debtQ?.[i]], ["Total Assets", "big", null, i => s.assetsQ?.[i]]
+  ]);
+
+  const saved = prices.get(s.symbol);
+  const price = i => saved?.months?.[cols[i].month] ?? null;
+  // Market cap uses the share count implied by net income / EPS, as past share counts are not in the source
+  const cap = i => {
+    const shares = s.incomeT?.[i] / s.epsT?.[i];
+    return price(i) != null && shares > 0 && isFinite(shares) ? price(i) * shares : null;
+  };
+  const pe = i => ratio2(price(i), ttm(s, "eps", i));
+  const peg = i => { const g = growth(ttm(s, "eps", i), ttm(s, "eps", i + 4)); return g >= 1 ? ratio2(pe(i), g) : null; }; // same growth measure as today's PEG
+  // Enterprise value = market cap + debt - cash. Past cash is not in the source, so the latest known
+  // figure is used, and the result is left blank where cash is big enough to distort it
+  const cash = s.ev != null && s.cap != null && s.debtQ?.[0] != null ? s.cap + s.debtQ[0] - s.ev : null;
+  const ev = i => {
+    if (cash == null || cap(i) == null || s.debtQ[i] == null) return null;
+    const value = cap(i) + s.debtQ[i] - cash;
+    return Math.abs(cash) <= value * 0.2 ? value : null;
+  };
+  const valuation = finTable("Now", cols, [
+    ["Price", "price", s.price, price], ["Market Cap", "big", s.cap, cap],
+    ["P/E", "num", s.pe, pe],
+    ["P/S", "num", s.ps, i => ratio2(cap(i), ttm(s, "revenue", i))],
+    ["P/FCF", "num", s.pfcf, i => ratio2(cap(i), ttm(s, "fcf", i))],
+    ["PEG", "num", s.peg, peg],
+    ["EV/EBITDA", "num", s.evEbitda, i => ratio2(ev(i), ttm(s, "ebitda", i))],
+    ["EV/Revenue", "num", s.evRevenue, i => ratio2(ev(i), ttm(s, "revenue", i))]
+  ]);
+  const key = store.get("screener-price-key");
+  const why = !cols.length ? "" : saved?.error ? "Could not load past prices: " + saved.error
+    : !saved?.months ? "Loading past prices…"
+    : (saved.keyError ? "Twelve Data prices could not be loaded: " + saved.keyError + " Showing estimates instead. " : "")
+      + (saved.estimated
+        ? "All past-quarter values in this table are estimates. Past prices are worked out from TradingView's averages and performance figures and are usually within 10% of the real price, but some are 20% or more off, mostly in older quarters of volatile stocks. A dash in the Price row means the stock may not have been trading yet. "
+        : "Past prices are month-end prices from Twelve Data. ")
+      + "Past ratios use the trailing 12 months of results at that time, which were usually published some weeks after the quarter ended. A dash elsewhere means the ratio is not meaningful (such as P/E during losses) or the source lacks a figure. Past PEG uses the past year's EPS growth and is blank when earnings grew less than 1%. Past EV ratios assume today's cash level and are blank for companies where cash is large."
+      + (key ? "" : " For exact past prices, you can add a twelvedata.com API key below, on a plan that allows displaying its data. It is saved only in this browser.");
+  const periods = el("div", { className: "tabs", role: "group", ariaLabel: "Financials period" },
+    ...[["quarter", "Quarterly"], ["ttm", "TTM"]].map(([id, text]) => {
+      const b = el("button", { onclick: () => {
+        finPeriod = id;
+        store.set("screener-fin-period", id);
+        renderFinancials();
+        $("d-fin-tables").querySelector('.fin-head [aria-pressed="true"]').focus({ preventScroll: true });
+      } }, text);
+      b.setAttribute("aria-pressed", id === finPeriod);
+      return b;
+    }));
+  box.replaceChildren(
+    el("div", { className: "fin-head" }, el("h3", {}, "Financials" + (s.currency ? ` (${s.currency})` : "")), ...(cols.length ? [periods] : [])), financials,
+    el("p", {}, cols.length ? (rolling ? "Each column covers the trailing 12 months (TTM) up to the end of that quarter, and growth compares it with the 12 months before. Total Debt and Total Assets are balances at quarter end. "
+      : "TTM = trailing 12 months. ") + "Quarters are fiscal quarters, with the month each one ended. Point at a metric name, or tap it, to see its chart. Quarter names come from the data source and can differ from the company's own."
+      : "No quarterly figures are available. Some companies, mostly foreign ones, only report every six months. TTM = trailing 12 months."),
+    el("h3", {}, "Valuation"), valuation, el("p", {}, why));
+  $("d-key").hidden = !cols.length;
+  $("d-key-remove").hidden = !key;
+  if (cols.length && !saved) loadPrices(s.symbol, cols.map(c => c.month), key);
+}
+
+/* ---------- Estimated past prices ----------
+   The source has no price history, but its indicators are arithmetic on past prices. For
+   example, today's and yesterday's 20-bar averages differ only by the newest bar and the
+   one that dropped out, which reveals the price 20 bars ago. Each indicator below becomes
+   an equation "weighted sum of past prices = value". The most likely price path that fits
+   them all is found by treating the path as a random walk (Gaussian process regression). */
+const SMA_LENGTHS = [5, 10, 20, 30, 50, 100, 200];
+const ESTIMATE_FIELDS = ["time", "close", "Perf.3M", "Perf.6M", "Perf.Y", "Perf.3Y", "High.All", "High.All.Date", "Low.All", "Low.All.Date",
+  "price_52_week_high", "price_52_week_high_date", "price_52_week_low", "price_52_week_low_date",
+  ...["", "|1W", "|1M"].flatMap(tf => [...SMA_LENGTHS.flatMap(n => [`SMA${n}`, `SMA${n}[1]`]), "EMA10", "EMA20", "EMA30", "EMA50", "EMA100",
+    "close[1]", "Mom", "Mom[1]", "ROC", "MACD.macd"].map(k => k + tf))];
+const DAY = 86400000;
+
+// Last weekday of a month, as a day number. month = year * 12 + month index
+function monthEnd(month) {
+  let d = Date.UTC(Math.floor(month / 12), month % 12 + 1, 0) / DAY;
+  while ([0, 6].includes(new Date(d * DAY).getUTCDay())) d--;
+  return d;
+}
+// raw: indicator values; months: ["2026-09", …]. Returns { "2026-09": price }, skipping months before the stock provably traded
+function estimatePrices(raw, months) {
+  const now = raw.close, today = Math.floor(raw.time * 1000 / DAY), date = new Date(today * DAY);
+  const thisMonth = date.getUTCFullYear() * 12 + date.getUTCMonth(), friday = today + 5 - date.getUTCDay();
+  const age = { // days since the close of the bar k bars ago
+    "": k => k * 365 / 252,
+    "|1W": k => k && today - (friday - 7 * k),
+    "|1M": k => k && today - monthEnd(thisMonth - k)
+  };
+  const eqs = []; // { pts: [[age, weight], …], value, noise (relative) }
+  const add = (pts, value, noise) => { if (Number.isFinite(value)) eqs.push({ pts, value, noise }); };
+  const point = (days, value, noise) => { if (value > 0) add([[days, 1]], value, noise); };
+  for (const tf in age) {
+    const g = k => raw[k + tf], has = (...ks) => ks.every(k => g(k) != null), at = age[tf];
+    const ema = (n, sign = 1) => {
+      const q = 1 - 2 / (n + 1), pts = [];
+      let total = 0;
+      for (let i = 0, w = 1 - q; i < 300 && w > 1e-6; i++, w *= q) { pts.push([at(i), w]); total += w; }
+      return pts.map(([d, w]) => [d, sign * w / total]);
+    };
+    for (const n of SMA_LENGTHS) {
+      if (!has("SMA" + n)) continue;
+      add(Array.from({ length: n }, (_, i) => [at(i), 1 / n]), g("SMA" + n), 0.001);
+      if (has(`SMA${n}[1]`) && at(n) < 1500) point(at(n), now + n * (g(`SMA${n}[1]`) - g("SMA" + n)), 0.003);
+    }
+    // averages with a long tail are only usable when the price history is long enough
+    for (const [n, need, noise] of [[10, 50, 0.003], [20, 100, 0.003], [30, 200, 0.003], [50, 200, 0.003], [100, 200, 0.01]])
+      if (has("EMA" + n, "SMA" + need)) add(ema(n), g("EMA" + n), noise);
+    if (has("MACD.macd", "SMA100")) add([...ema(12), ...ema(26, -1)], g("MACD.macd"), 0.003);
+    if (tf && has("close[1]")) {
+      point(at(1), g("close[1]"), 0.001);
+      if (has("Mom[1]")) point(at(11), g("close[1]") - g("Mom[1]"), 0.001);
+    }
+    if (has("Mom")) point(at(10), now - g("Mom"), 0.001);
+    if (g("ROC") > -99) point(at(9), now / (1 + g("ROC") / 100), 0.001);
+  }
+  // Averages only exist once a stock has traded long enough, so they prove how far back its history goes.
+  // Performance figures do not: for new listings they start from the first trading day.
+  const oldest = Math.max(0, ...Object.keys(age).flatMap(tf => SMA_LENGTHS.filter(n => raw[`SMA${n}${tf}`] != null).map(n => age[tf](n - 1))));
+  for (const [k, days] of [["Perf.3M", 91], ["Perf.6M", 182], ["Perf.Y", 365], ["Perf.3Y", 1096]])
+    if (raw[k] > -99 && raw[k] != null && days <= oldest) point(days, now / (1 + raw[k] / 100), 0.02);
+  for (const [k, d, f] of [["High.All", "High.All.Date", 0.98], ["price_52_week_high", "price_52_week_high_date", 0.98],
+    ["price_52_week_low", "price_52_week_low_date", 1.02], ["Low.All", "Low.All.Date", 1.02]]) {
+    const days = raw[d] && today - raw[d] * 1000 / DAY;
+    if (days > 0 && days < 1500) point(days, raw[k] * f, 0.025); // highs and lows are intraday, so nudge toward the close
+  }
+
+  const targets = months.map(m => { const [y, mo] = m.split("-").map(Number); return Math.max(0, today - monthEnd(y * 12 + mo - 1)); });
+  const cover = (e, days) => { let sum = 0; for (const [d, w] of e.pts) sum += w * Math.min(d, days); return sum; };
+  const n = eqs.length;
+  const A = eqs.map((e, i) => {
+    const row = eqs.map(o => { let sum = 0; for (const [d, w] of o.pts) sum += w * cover(e, d); return sum; });
+    row[i] += (e.noise * Math.max(Math.abs(e.value), now * 0.2) / (0.025 * now)) ** 2 + 1e-6;
+    const residual = e.value - now * e.pts.reduce((sum, [, w]) => sum + w, 0);
+    return [...row, residual];
+  });
+  // Gaussian elimination with pivoting; the solution ends up in column n
+  for (let i = 0; i < n; i++) {
+    let best = i;
+    for (let r = i + 1; r < n; r++) if (Math.abs(A[r][i]) > Math.abs(A[best][i])) best = r;
+    [A[i], A[best]] = [A[best], A[i]];
+    for (let r = 0; r < n; r++) {
+      const f = r === i ? 0 : A[r][i] / A[i][i];
+      if (f) for (let c = i; c < A[r].length; c++) A[r][c] -= f * A[i][c];
+    }
+  }
+  const out = {};
+  targets.forEach((days, j) => {
+    const price = eqs.reduce((sum, e, i) => sum + cover(e, days) * A[i][n] / A[i][i], now);
+    if (price > 0 && days <= oldest) out[months[j]] = price;
+  });
+  return out;
+}
+async function fetchEstimates(symbol, months) {
+  const fields = Object.fromEntries(ESTIMATE_FIELDS.map(k => [k, k]));
+  const [raw] = await scan(fields, { symbols: { tickers: [symbol] } });
+  if (!raw || raw.close == null || raw.time == null) throw new Error("no data for this stock.");
+  return estimatePrices(raw, months);
+}
+async function fetchExactPrices(symbol, key) {
+  const query = new URLSearchParams({ symbol: symbol.split(":")[1], country: "United States", interval: "1month", outputsize: "40", apikey: key });
+  const res = await fetch("https://api.twelvedata.com/time_series?" + query, { credentials: "omit", signal: AbortSignal.timeout(20000) });
+  const json = await res.json();
+  if (!Array.isArray(json.values)) throw new Error(json.code === 401 ? "the API key was not accepted." : json.code === 429 ? "the API key's request limit was reached. Try again in a minute." : json.message || "unexpected response.");
+  return Object.fromEntries(json.values.map(v => [v.datetime.slice(0, 7), Number(v.close)]));
+}
+
+// Past prices by month: exact with a Twelve Data key, otherwise estimated. Kept for the visit.
+const prices = new Map();
+async function loadPrices(symbol, months, key) {
+  const entry = {}, reason = e => e.name === "TimeoutError" ? "the request timed out." : e instanceof TypeError ? "the service could not be reached." : e.message;
+  prices.set(symbol, entry);
+  if (key) try { entry.months = await fetchExactPrices(symbol, key); } catch (e) { entry.keyError = reason(e); }
+  if (!entry.months) try { entry.months = await fetchEstimates(symbol, months); entry.estimated = true; } catch (e) { entry.error = reason(e); }
+  if (prices.get(symbol) === entry && symbol === current && detailView === "financials") renderFinancials();
+}
+function showDetailView() {
+  for (const b of $("d-views").children) b.setAttribute("aria-pressed", b.dataset.view === detailView);
+  $("d-tables").hidden = detailView !== "overview";
+  $("d-fin").hidden = detailView !== "financials";
+  if (detailView === "financials") renderFinancials();
+}
+for (const b of $("d-views").children) b.onclick = () => {
+  detailView = b.dataset.view;
+  store.set("screener-detail-view", detailView);
+  showDetailView();
+};
+$("d-key").onsubmit = e => {
+  e.preventDefault();
+  store.set("screener-price-key", $("d-key-input").value.trim());
+  $("d-key-input").value = "";
+  prices.clear();
+  renderFinancials();
+};
+$("d-key-remove").onclick = () => { store.remove("screener-price-key"); prices.clear(); renderFinancials(); };
+
 /* Moving average lines. The embedded chart ignores custom colors, so these use
    built-in indicators whose default colors differ: "MA Ribbon" (four averages,
    20/50/100/200, switched by inputs 0/4/8/12) and the plain "SMA" (input 0 = length). */
@@ -525,7 +953,8 @@ $("d-smas").append(...SMAS.map(([n, color]) => {
   const swatch = el("i");
   swatch.style.background = color;
   return el("label", {}, box, swatch, "SMA " + n);
-}));
+}), el("button", { id: "d-clear", title: "Reloads the chart, which also resets its zoom and any indicators you added",
+  onclick: () => renderChart() }, "Delete all drawings")); // drawings live inside the embedded chart, so reloading is the only way to clear them
 
 // TradingView's free embeddable chart
 function renderChart() {
@@ -536,7 +965,10 @@ function renderChart() {
   const script = el("script", { src: "https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js", async: true });
   script.textContent = JSON.stringify({
     autosize: true, symbol: current, interval: "D", range: "12M", timezone: "America/New_York", style: "1", locale: "en",
-    theme: document.documentElement.dataset.theme, allow_symbol_change: false, hide_side_toolbar: true, withdateranges: true,
+    theme: document.documentElement.dataset.theme, allow_symbol_change: false, withdateranges: true,
+    hide_side_toolbar: innerWidth <= 700, // drawing tools
+    details: innerWidth > 900, hotlist: innerWidth > 900, // right-hand menu
+    show_popup_button: true, popup_width: "1200", popup_height: "800",
     studies: smaStudies()
   });
   script.onerror = () => { if (box.isConnected) $("d-chart").replaceChildren(el("div", { className: "fail" }, "The chart could not load. Check your connection or ad blocker, then reload the page.")); };
@@ -561,6 +993,7 @@ async function loadDetail() {
 
 /* Shows the screener or a stock page, depending on the address */
 function route() {
+  closeChart();
   const symbol = new URLSearchParams(location.hash.slice(1)).get("stock") || "";
   const wasDetail = !!current;
   if (symbol && !wasDetail) savedScroll = [$("tablewrap").scrollTop, $("tablewrap").scrollLeft];
@@ -653,7 +1086,10 @@ $("signal").onchange = e => {
 $("search").oninput = e => { search = e.target.value; apply(); };
 $("reset").onclick = () => { chosen = {}; signal = ""; search = ""; sortKey = "cap"; sortDir = -1; syncControls(); apply(); };
 $("toggle").onclick = () => showFilters($("filters").hidden);
-const refresh = () => { load(); if (current) loadDetail(); };
+const refresh = () => {
+  for (const [k, v] of prices) if (v.error || v.keyError) prices.delete(k);
+  load(); if (current) loadDetail();
+};
 $("refresh").onclick = refresh;
 $("export").onclick = exportCsv;
 const turn = d => { page += d; render(); $("tablewrap").scrollTop = 0; };
