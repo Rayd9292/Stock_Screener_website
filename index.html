@@ -88,16 +88,18 @@ td a:hover { text-decoration: underline; }
 #d-chart { height: clamp(540px, 72vh, 800px); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 #d-chart .fail { padding: 60px 20px; text-align: center; color: var(--muted); }
 #d-note { margin: 10px 0 0; color: var(--down); }
-#d-tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 12px; margin-top: 12px; align-items: start; }
-#d-tables table { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-#d-tables caption { text-align: left; font-size: 14px; font-weight: 600; padding: 4px 2px 6px; }
-#d-tables th, #d-tables td { padding: 5px 10px; }
-#d-tables th { text-align: left; font-weight: 400; color: var(--muted); }
-#d-tables td { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-#d-tables tr:nth-child(even) { background: var(--alt); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 12px; margin-top: 12px; align-items: start; }
+.cards table { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.cards caption { text-align: left; font-size: 14px; font-weight: 600; padding: 4px 2px 6px; }
+.cards th, .cards td { padding: 5px 10px; }
+.cards th { text-align: left; font-weight: 400; color: var(--muted); }
+.cards td { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cards tr:nth-child(even) { background: var(--alt); }
 #d-views { margin-top: 12px; }
 #d-fin { margin-top: 12px; }
 #d-fin h3 { font-size: 14px; margin: 0 0 6px 2px; }
+.fin-wrap.short { max-width: 640px; }
+#d-fin .cards { margin: 0 0 16px; }
 #d-fin p { color: var(--muted); margin: 6px 2px 16px; max-width: 90ch; }
 .fin-wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
 .fin-wrap table { white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -187,7 +189,7 @@ footer { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; pad
   <div id="d-views" class="tabs" role="group" aria-label="Details view">
     <button data-view="overview">Overview</button><button data-view="financials">Financials &amp; Valuation</button>
   </div>
-  <div id="d-tables"></div>
+  <div id="d-tables" class="cards"></div>
   <div id="d-fin" hidden>
     <div id="d-fin-tables"></div>
     <form id="d-key" class="row">
@@ -233,7 +235,8 @@ const DETAIL_FIELDS = {
   fcf: "free_cash_flow_ttm", shares: "total_shares_outstanding_current", float: "float_shares_outstanding_current",
   employees: "number_of_employees", grossMargin: "gross_margin_ttm", opMargin: "operating_margin_ttm",
   roa: "return_on_assets_fq", current: "current_ratio_fq", quick: "quick_ratio_fq", ev: "enterprise_value_current",
-  evEbitda: "enterprise_value_ebitda_ttm", target: "price_target_average", atr: "ATR", volatility: "Volatility.M"
+  evEbitda: "enterprise_value_ebitda_ttm", beta5: "beta_5_year", avgVol3m: "average_volume_90d_calc",
+  cash: "cash_n_short_term_invest_fq", bvps: "book_value_per_share_fq", rps: "revenue_per_share_ttm", target: "price_target_average", atr: "ATR", volatility: "Volatility.M"
 };
 
 // Quarterly (Q) and trailing-12-month (T) history, newest first
@@ -243,7 +246,24 @@ const HISTORY_FIELDS = {
   revenueQ: "total_revenue_fq_h", revenueT: "total_revenue_ttm_h", grossQ: "gross_profit_fq_h", grossT: "gross_profit_ttm_h",
   ebitdaQ: "ebitda_fq_h", ebitdaT: "ebitda_ttm_h", incomeQ: "net_income_fq_h", incomeT: "net_income_ttm_h",
   epsQ: "earnings_per_share_diluted_fq_h", epsT: "earnings_per_share_diluted_ttm_h",
-  fcfQ: "free_cash_flow_fq_h", fcfT: "free_cash_flow_ttm_h", debtQ: "total_debt_fq_h", assetsQ: "total_assets_fq_h"
+  fcfQ: "free_cash_flow_fq_h", fcfT: "free_cash_flow_ttm_h", debtQ: "total_debt_fq_h", assetsQ: "total_assets_fq_h",
+  capexQ: "capital_expenditures_unchanged_fq_h", capexT: "capital_expenditures_unchanged_ttm_h"
+};
+
+// Income statement items the source has only for the latest quarter (Q), 12 months (T) and fiscal year (Y)
+const STATEMENT_FIELDS = {
+  fiscalYear: "fiscal_period_fy", fiscalYearEnd: "fiscal_period_end_fy",
+  isRevenueQ: "total_revenue_fq", isRevenueT: "total_revenue_ttm", isRevenueY: "total_revenue_fy",
+  isGrossQ: "gross_profit_fq", isGrossT: "gross_profit_ttm", isGrossY: "gross_profit_fy",
+  isSgaT: "sell_gen_admin_exp_other_ttm", isSgaY: "sell_gen_admin_exp_other_fy",
+  isRndQ: "research_and_dev_fq", isRndT: "research_and_dev_ttm", isRndY: "research_and_dev_fy",
+  isOperQ: "oper_income_fq", isOperT: "oper_income_ttm", isOperY: "oper_income_fy",
+  isCoverT: "interst_cover_ttm", isCoverY: "interst_cover_fy", isPretaxT: "pre_tax_margin_ttm",
+  isNetQ: "net_income_fq", isNetT: "net_income_ttm", isNetY: "net_income_fy", isContY: "net_income_bef_disc_oper_fy",
+  isBasicQ: "earnings_per_share_basic_fq", isBasicT: "earnings_per_share_basic_ttm", isBasicY: "earnings_per_share_basic_fy",
+  isDilutedT: "earnings_per_share_diluted_ttm", isDilutedY: "earnings_per_share_diluted_fy", isSharesQ: "diluted_shares_outstanding_fq",
+  isDivQ: "total_cash_dividends_paid_fq", isDivT: "total_cash_dividends_paid_ttm", isDivY: "total_cash_dividends_paid_fy",
+  isDpsQ: "dps_common_stock_prim_issue_fq", isDpsY: "dps_common_stock_prim_issue_fy"
 };
 
 async function scan(fields, query) {
@@ -280,7 +300,17 @@ const fetchStocks = () => scan(FIELDS, {
   sort: { sortBy: "market_cap_basic", sortOrder: "desc" },
   range: [0, 10000]
 });
-const fetchDetail = async symbol => (await scan({ ...FIELDS, ...DETAIL_FIELDS, ...HISTORY_FIELDS }, { symbols: { tickers: [symbol] } }))[0];
+async function fetchDetail(symbol) {
+  const [s] = await scan({ ...FIELDS, ...DETAIL_FIELDS, ...HISTORY_FIELDS, ...STATEMENT_FIELDS }, { symbols: { tickers: [symbol] } });
+  if (!s) return s;
+  // Not in the source as history: cost of revenue = revenue - gross profit
+  for (const p of ["Q", "T"]) s["cost" + p] = s["gross" + p]?.map((v, i) => v != null && s["revenue" + p]?.[i] != null ? s["revenue" + p][i] - v : null);
+  // and operating cash flow = free cash flow + capital expenditures
+  for (const p of ["Q", "T"]) s["ocf" + p] = s["fcf" + p]?.map((v, i) => v != null && s["capex" + p]?.[i] != null ? v + s["capex" + p][i] : null);
+  // The source's trailing yield is based on the previous close
+  if (s.div != null && s.price != null && s.change != null) s.divRate = s.div / 100 * s.price / (1 + s.change / 100);
+  return s;
+}
 
 /* ---------- Formatting ---------- */
 const num = v => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -536,8 +566,14 @@ const DETAIL_TABLES = {
     ["Gross Margin", "grossMargin", "signed"], ["Operating Margin", "opMargin", "signed"], ["Net Margin", "margin", "signed"], ["ROE", "roe", "signed"], ["ROA", "roa", "signed"],
     ["Debt/Equity", "de", "num"], ["Current Ratio", "current", "num"], ["Quick Ratio", "quick", "num"]],
   "Performance": [["Week", "perfW", "signed"], ["Month", "perfM", "signed"], ["3 Months", "perfQ", "signed"], ["6 Months", "perfH", "signed"], ["YTD", "perfYTD", "signed"], ["Year", "perfY", "signed"]],
-  "Technical": [["RSI (14)", "rsi", "num"], ["Beta (1y)", "beta", "num"], ["ATR (14)", "atr", "num"], ["Volatility (month)", "volatility", "pct"], ["vs SMA20", "d20", "signed"], ["vs SMA50", "d50", "signed"],
+  "Technical": [["RSI (14)", "rsi", "num"], ["Beta (1y)", "beta", "num"], ["Beta (5y)", "beta5", "num"], ["ATR (14)", "atr", "num"], ["Volatility (month)", "volatility", "pct"], ["vs SMA20", "d20", "signed"], ["vs SMA50", "d50", "signed"],
     ["vs SMA200", "d200", "signed"], ["vs 52W High", "fromHigh", "signed"], ["vs 52W Low", "fromLow", "signed"], ["Gap", "gap", "signed"]]
+};
+// Shown under Financials: the source has only the latest value of these
+const LATEST_TABLES = {
+  "Balance sheet": [["Total Cash", "cash", "big"], ["Total Debt/Equity", "de", "num"], ["Current Ratio", "current", "num"], ["Book Value Per Share", "bvps", "num"]],
+  "Returns and trading": [["Return on Equity (ttm)", "roe", "signed"], ["Avg Vol (3 month)", "avgVol3m", "big"],
+    ["Trailing Annual Dividend Rate", "divRate", "num"], ["Trailing Annual Dividend Yield", "div", "pct"]]
 };
 const stockHash = symbol => "#stock=" + encodeURIComponent(symbol);
 const tone = v => v > 0 ? "up" : v < 0 ? "down" : "";
@@ -555,14 +591,15 @@ function renderDetail() {
   $("d-change").className = tone(s?.change);
   $("d-sub").textContent = s ? [s.exchange, s.sector, s.industry, s.country].filter(Boolean).join(" · ") : "";
   document.title = (s ? s.ticker : current) + " – Stock Screener";
-  $("d-tables").replaceChildren(...(s ? Object.entries(DETAIL_TABLES) : []).map(([title, rows]) =>
-    el("table", {}, el("caption", {}, title), el("tbody", {}, ...rows.map(([label, k, fmt]) => {
-      const v = s[k], empty = v == null || v === "";
-      return el("tr", {}, el("th", { scope: "row" }, label),
-        el("td", { className: fmt === "signed" ? tone(v) : "" }, empty ? "–" : fmt ? FORMAT[fmt](v) : v));
-    })))));
+  $("d-tables").replaceChildren(...(s ? cards(DETAIL_TABLES, s) : []));
   showDetailView();
 }
+const cards = (tables, s) => Object.entries(tables).map(([title, rows]) =>
+  el("table", {}, el("caption", {}, title), el("tbody", {}, ...rows.map(([label, k, fmt]) => {
+    const v = s[k], empty = v == null || v === "";
+    return el("tr", {}, el("th", { scope: "row" }, label),
+      el("td", { className: fmt === "signed" ? tone(v) : "" }, empty ? "–" : fmt ? FORMAT[fmt](v) : v));
+  }))));
 /* ---------- Financials and valuation view ---------- */
 const QUARTERS = 8;
 let detailView = store.get("screener-detail-view") === "financials" ? "financials" : "overview";
@@ -592,19 +629,28 @@ function ttm(s, name, i = 0) {
   const four = (s[name + "Q"] || []).slice(i, i + 4);
   return four.length === 4 && four.every(v => v != null) ? four.reduce((a, b) => a + b, 0) : null;
 }
+// Past share counts are not in the source, so they are implied by net income / EPS. That goes wrong when
+// earnings are close to zero, so a value far from those of nearby quarters is replaced by their median
+function shareCount(s, i) {
+  const implied = j => { const n = ttm(s, "income", j) / ttm(s, "eps", j); return n > 0 && isFinite(n) ? n : null; };
+  const near = [-2, -1, 0, 1, 2].filter(k => i + k >= 0).map(k => implied(i + k)).filter(n => n != null).sort((a, b) => a - b);
+  if (!near.length) return null;
+  const median = near[near.length >> 1], own = implied(i);
+  return own != null && Math.abs(own / median - 1) < 0.1 ? own : median;
+}
 const ratio2 = (a, b) => a != null && b > 0 ? a / b : null;
 const percent = (a, b) => a != null && b > 0 ? a / b * 100 : null;
 const growth = (a, b) => a != null && b > 0 ? (a / b - 1) * 100 : null; // not meaningful from a loss
 
 // rows: [label, format, first column value, function giving the value i quarters ago, chart title if not the label]
 // firstHead is null when there is no first column
-function finTable(firstHead, cols, rows) {
+function finTable(firstHead, cols, rows, charts = cols.length > 0) {
   const cell = (v, fmt) => el("td", { className: fmt === "signed" ? tone(v) : "" }, v == null ? "–" : FORMAT[fmt](v));
   return el("div", { className: "fin-wrap", tabIndex: 0 }, el("table", { className: firstHead ? "has-first" : "" },
     el("thead", {}, el("tr", {}, el("th", { scope: "col" }, ""), ...(firstHead ? [el("th", { scope: "col" }, firstHead)] : []),
       ...cols.map(c => el("th", { scope: "col" }, c.label, el("small", {}, c.ended))))),
     el("tbody", {}, ...rows.map(([label, fmt, first, at, title = label]) =>
-      el("tr", {}, el("th", { scope: "row" }, cols.length ? metricButton(label, title, fmt, () => [
+      el("tr", {}, el("th", { scope: "row" }, charts ? metricButton(label, title, fmt, () => [
         ...(firstHead === "Now" && first != null ? [{ label: "Now", ended: "latest", value: first, summary: true }] : []), // a TTM total would dwarf single quarters
         ...cols.map((c, i) => ({ ...c, value: at(i) }))]) : label), ...(firstHead ? [cell(first, fmt)] : []), ...cols.map((c, i) => cell(at(i), fmt)))))));
 }
@@ -716,6 +762,40 @@ document.addEventListener("scroll", () => closeChart(), true);
 window.addEventListener("resize", () => closeChart());
 window.addEventListener("blur", () => closeChart()); // clicks inside the embedded price chart only show up as lost focus
 
+/* ---------- Income statement ----------
+   Items in the source plus those that follow from them. Expenses are shown as positive amounts. */
+function incomeStatement(s, quarter) {
+  const month = time => time ? new Date(time * 1000).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }) : "";
+  const cols = [
+    ...(quarter ? [{ p: "Q", label: quarter.label, ended: quarter.ended }] : []),
+    { p: "T", label: "TTM", ended: month(s.fiscalEnd) },
+    { p: "Y", label: "Fiscal " + (s.fiscalYear || "year"), ended: month(s.fiscalYearEnd) }
+  ];
+  const calc = (f, ...v) => v.every(x => x != null && isFinite(x)) ? f(...v) : null;
+  const get = (k, p) => s["is" + k + p];
+  const cost = k => p => calc(Math.abs, get(k, p));
+  const opex = p => calc((g, o) => g - o || null, get("Gross", p), get("Oper", p)); // equal means the source has no split
+  const interest = p => get("Cover", p) ? calc((o, c) => o / c, get("Oper", p), get("Cover", p)) : null; // coverage = operating income / interest
+  const pretax = p => calc((m, r) => m / 100 * r, get("Pretax", p), get("Revenue", p));
+  const nonOper = p => calc((a, b) => a - b, pretax(p), get("Oper", p));
+  const tax = p => calc((a, b) => a - b, pretax(p), get("Net", p));
+  const shares = eps => p => calc((n, e) => n / e > 0 ? n / e : null, get("Net", p), get(eps, p) || null);
+  const rows = [
+    ["Selling, General & Administrative", "big", cost("Sga")], ["Research & Development", "big", cost("Rnd")],
+    ["Total Operating Expenses", "big", opex], ["Operating Income (EBIT)", "big", p => get("Oper", p)],
+    ["Interest Expense", "big", interest], ["Other Non-Operating Income/Expense", "big", p => calc((a, b) => a + b, nonOper(p), interest(p))],
+    ["Total Non-Operating Income/Expense", "big", nonOper], ["Pretax Income", "big", pretax],
+    ["Income Tax and Minority Interests", "big", tax], ["Tax Rate (approx.)", "pct", p => pretax(p) > 0 ? calc((a, b) => a / b * 100, tax(p), pretax(p)) : null],
+    ["Net Income from Continuing Operations", "big", p => get("Cont", p)], ["Net Income after Minority Interests", "big", p => get("Net", p)],
+    ["Basic EPS", "num", p => get("Basic", p)],
+    ["Basic Average Shares (approx.)", "big", shares("Basic")], ["Diluted Average Shares (approx.)", "big", p => p === "Q" ? s.isSharesQ : shares("Diluted")(p)],
+    ["Total Dividends Paid", "big", cost("Div")], ["Common Dividend Per Share", "num", p => p === "T" ? s.divRate : get("Dps", p)]
+  ];
+  const table = finTable(null, cols, rows.map(([label, fmt, at]) => [label, fmt, null, i => at(cols[i].p)]), false);
+  table.classList.add("short");
+  return table;
+}
+
 function renderFinancials() {
   const s = detail, box = $("d-fin-tables");
   $("d-key").hidden = true;
@@ -731,22 +811,31 @@ function renderFinancials() {
   const margin = (label, k) => [label, "signed", percent(ttm(s, k), ttm(s, "revenue")), i => percent(at(k, i), at("revenue", i)), title(label)];
   const yearAgo = /-H\d$/.test(s.fiscalPeriod || "") ? 2 : 4; // half-yearly reporters have two entries per year
   const yoy = (label, k) => [label, "signed", growth(ttm(s, k), ttm(s, k, yearAgo)), i => growth(at(k, i), at(k, i + 4)), title(label)];
+  // Return on assets always uses 12 months of income, over the average of assets now and a year earlier
+  const roa = i => s.assetsQ?.[i] != null && s.assetsQ[i + 4] != null ? percent(ttm(s, "income", i), (s.assetsQ[i] + s.assetsQ[i + 4]) / 2) : null;
+  // Scaled so the latest result matches the reported one
+  const perShare = (revenue, i) => {
+    const count = shareCount(s, i), latest = shareCount(s, 0);
+    if (revenue == null || !count || !latest) return null;
+    return revenue / count * (s.rps > 0 && ttm(s, "revenue") > 0 ? s.rps * latest / ttm(s, "revenue") : 1);
+  };
   const financials = finTable(rolling ? null : "TTM", cols, [
     amount("Revenue", "revenue"), yoy("Revenue Growth (YoY)", "revenue"),
-    amount("Gross Profit", "gross"), margin("Gross Margin", "gross"),
+    ["Revenue Per Share", "num", s.rps, i => perShare(at("revenue", i), i), title("Revenue Per Share")],
+    amount("Cost of Revenue", "cost"), amount("Gross Profit", "gross"), margin("Gross Margin", "gross"),
     amount("EBITDA", "ebitda"), margin("EBITDA Margin", "ebitda"),
     amount("Net Income", "income"), margin("Net Margin", "income"),
     amount("EPS (diluted)", "eps", "num"), yoy("EPS Growth (YoY)", "eps"),
-    amount("Free Cash Flow", "fcf"), margin("Free Cash Flow Margin", "fcf"),
+    amount("Operating Cash Flow", "ocf"), amount("Levered Free Cash Flow", "fcf"), margin("Levered FCF Margin", "fcf"),
+    ["Return on Assets", "signed", s.roa, roa],
     ["Total Debt", "big", null, i => s.debtQ?.[i]], ["Total Assets", "big", null, i => s.assetsQ?.[i]]
   ]);
 
   const saved = prices.get(s.symbol);
   const price = i => saved?.months?.[cols[i].month] ?? null;
-  // Market cap uses the share count implied by net income / EPS, as past share counts are not in the source
   const cap = i => {
-    const shares = s.incomeT?.[i] / s.epsT?.[i];
-    return price(i) != null && shares > 0 && isFinite(shares) ? price(i) * shares : null;
+    const count = shareCount(s, i);
+    return price(i) != null && count ? price(i) * count : null;
   };
   const pe = i => ratio2(price(i), ttm(s, "eps", i));
   const peg = i => { const g = growth(ttm(s, "eps", i), ttm(s, "eps", i + 4)); return g >= 1 ? ratio2(pe(i), g) : null; }; // same growth measure as today's PEG
@@ -790,8 +879,11 @@ function renderFinancials() {
   box.replaceChildren(
     el("div", { className: "fin-head" }, el("h3", {}, "Financials" + (s.currency ? ` (${s.currency})` : "")), ...(cols.length ? [periods] : [])), financials,
     el("p", {}, cols.length ? (rolling ? "Each column covers the trailing 12 months (TTM) up to the end of that quarter, and growth compares it with the 12 months before. Total Debt and Total Assets are balances at quarter end. "
-      : "TTM = trailing 12 months. ") + "Quarters are fiscal quarters, with the month each one ended. Point at a metric name, or tap it, to see its chart. Quarter names come from the data source and can differ from the company's own."
+      : "TTM = trailing 12 months. ") + "Quarters are fiscal quarters, with the month each one ended. Point at a metric name, or tap it, to see its chart. Quarter names come from the data source and can differ from the company's own. Return on Assets always covers 12 months. Past Revenue Per Share is approximate, as it uses an estimated share count. Levered Free Cash Flow is operating cash flow minus capital expenditures, after interest."
       : "No quarterly figures are available. Some companies, mostly foreign ones, only report every six months. TTM = trailing 12 months."),
+    el("h3", {}, "Income Statement" + (s.currency ? ` (${s.currency})` : "")), incomeStatement(s, cols[0]),
+    el("p", {}, "The source has these only for the periods shown, and a dash means it has no figure. Expenses are shown as positive amounts. Interest, pretax income, tax and share counts are worked out from reported ratios. The tax row also includes any profit belonging to minority shareholders, so the tax rate can look high for companies with large ones."),
+    el("h3", {}, "Latest figures"), el("div", { className: "cards" }, ...cards(LATEST_TABLES, s)),
     el("h3", {}, "Valuation"), valuation, el("p", {}, why));
   $("d-key").hidden = !cols.length;
   $("d-key-remove").hidden = !key;
@@ -938,6 +1030,7 @@ $("d-key-remove").onclick = () => { store.remove("screener-price-key"); prices.c
    20/50/100/200, switched by inputs 0/4/8/12) and the plain "SMA" (input 0 = length). */
 const SMAS = [[20, "#f6c309"], [50, "#2962ff"], [200, "#ff0000"]];
 const smaOn = Object.fromEntries(SMAS.map(([n]) => [n, store.get("screener-sma" + n) !== "off"]));
+let volumeOn = store.get("screener-volume") !== "off"; // volume bars at the bottom of the chart
 function smaStudies() {
   const list = [];
   if (smaOn[20] || smaOn[200]) list.push({ id: "STD;MA%Ribbon", inputs: { in_0: smaOn[20], in_4: false, in_8: false, in_12: smaOn[200] } });
@@ -953,7 +1046,11 @@ $("d-smas").append(...SMAS.map(([n, color]) => {
   const swatch = el("i");
   swatch.style.background = color;
   return el("label", {}, box, swatch, "SMA " + n);
-}), el("button", { id: "d-clear", title: "Reloads the chart, which also resets its zoom and any indicators you added",
+}), el("label", {}, el("input", { type: "checkbox", checked: volumeOn, onchange: e => {
+  volumeOn = e.target.checked;
+  store.set("screener-volume", volumeOn ? "on" : "off");
+  renderChart();
+} }), "Volume"), el("button", { id: "d-clear", title: "Reloads the chart, which also resets its zoom and any indicators you added",
   onclick: () => renderChart() }, "Delete all drawings")); // drawings live inside the embedded chart, so reloading is the only way to clear them
 
 // TradingView's free embeddable chart
@@ -969,7 +1066,7 @@ function renderChart() {
     hide_side_toolbar: innerWidth <= 700, // drawing tools
     details: innerWidth > 900, hotlist: innerWidth > 900, // right-hand menu
     show_popup_button: true, popup_width: "1200", popup_height: "800",
-    studies: smaStudies()
+    hide_volume: !volumeOn, studies: smaStudies()
   });
   script.onerror = () => { if (box.isConnected) $("d-chart").replaceChildren(el("div", { className: "fail" }, "The chart could not load. Check your connection or ad blocker, then reload the page.")); };
   box.append(inner, script);
